@@ -1,0 +1,9 @@
+bin/
+obj/
+publish/
+installer/
+.vs/
+*.user
+# personal test scripts and notes, and the mversion.com page source
+tools/local/
+website/

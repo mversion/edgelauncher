@@ -87,6 +87,10 @@ fn after_change(app: &AppHandle, cfg: &Config) {
     if !sh.store.is_override {
         if let Some(want) = cfg.settings.start_with_windows {
             if startup::enabled() != want || (want && startup::is_installed() && !startup::points_here()) { startup::set(want); }
+        } else if startup::enabled() && startup::is_installed() && !startup::points_here() {
+            // Not chosen in settings yet (1.0 left it unset): an installed copy takes over the
+            // existing sign-in entry, which may still name 1.0 or an old build folder.
+            startup::set(true);
         }
     }
     homeassistant::configure(cfg.settings.home_assistant_credential.clone(), cfg.settings.home_assistant_url.clone(), cfg.settings.home_assistant_token.clone());
@@ -457,6 +461,10 @@ pub fn run() {
         if let Some(want) = cfg.settings.start_with_windows {
             // An installed copy also repoints the entry, which may still name an older build folder.
             if startup::enabled() != want || (want && startup::is_installed() && !startup::points_here()) { startup::set(want); }
+        } else if startup::enabled() && startup::is_installed() && !startup::points_here() {
+            // Not chosen in settings yet (1.0 left it unset): an installed copy takes over the
+            // existing sign-in entry, which may still name 1.0 or an old build folder.
+            startup::set(true);
         }
     }
     homeassistant::configure(cfg.settings.home_assistant_credential.clone(), cfg.settings.home_assistant_url.clone(), cfg.settings.home_assistant_token.clone());

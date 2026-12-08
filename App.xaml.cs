@@ -129,6 +129,8 @@ public partial class App : Application
             _ = Task.Delay(800).ContinueWith(_ => _flyout.Dispatcher.Invoke(() => _flyout.OpenTileMenu(name)));
         }
         RunFromArgs(cfg, e.Args);
+        int bi = Array.IndexOf(e.Args, "--bench");
+        if (bi >= 0 && bi + 1 < e.Args.Length && int.TryParse(e.Args[bi + 1], out int runs)) Bench(runs);
         int ji = Array.IndexOf(e.Args, "--dump-jumplist");
         if (ji >= 0 && ji + 1 < e.Args.Length
             && cfg.Groups.SelectMany(g => g.Items).FirstOrDefault(x => x.Name.Equals(e.Args[ji + 1], StringComparison.OrdinalIgnoreCase)) is { } jitem)
@@ -137,6 +139,29 @@ public partial class App : Application
                 .Concat(c.Entries.Select(x => $"  {x.Title} | {x.Path} | {x.Arguments}")));
             File.WriteAllLines(Path.Combine(LauncherConfig.Folder, "jumplist-dump.txt"), lines);
         }
+    }
+
+    /// <summary>
+    /// --bench N: opens the flyout at the first hot corner N times and logs open-to-visible times
+    /// (bench.log in the data folder), the same measure the Tauri prototype logs. Then exits.
+    /// </summary>
+    private async void Bench(int runs)
+    {
+        await Task.Delay(1500);
+        var zone = _corners!.Zones().FirstOrDefault();
+        for (int i = 0; i < runs; i++)
+        {
+            _flyout!.OpenAtCorner(zone);
+            _flyout.KeepOpen();
+            await Task.Delay(1200);
+            _flyout.CloseFlyout(instant: true);
+            await Task.Delay(700);
+        }
+        var t = _flyout!.OpenTimings.OrderBy(x => x).ToList();
+        if (t.Count > 0)
+            File.AppendAllText(Path.Combine(LauncherConfig.Folder, "bench.log"),
+                $"{DateTime.Now:s} bench {t.Count} opens: min {t[0]:F1} median {t[t.Count / 2]:F1} max {t[^1]:F1} avg {t.Average():F1} ms (open to visible)\n");
+        Shutdown();
     }
 
     /// <summary>Runs <paramref name="act"/> on the UI thread each time another copy sets the signal.</summary>

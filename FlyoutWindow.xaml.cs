@@ -253,12 +253,17 @@ public partial class FlyoutWindow : Window
 
         // Cloaked windows are composed but not drawn, so the user never sees the frame left
         // over from the last close or the window settling to its final size.
+        _openWatch.Restart();
         PlaceNearIcon();
         SetCloak(true);
         Show();
         PlaceNearIcon();
         _ = RevealAsync(sticky, ++_openGeneration);
     }
+
+    private readonly Stopwatch _openWatch = new();
+    /// <summary>Open request to visible (uncloaked), in ms, for --bench.</summary>
+    internal List<double> OpenTimings { get; } = new();
 
     private void SetCloak(bool on)
     {
@@ -279,6 +284,7 @@ public partial class FlyoutWindow : Window
         }
         if (generation != _openGeneration || !_open || _closing) return;
         SetCloak(false);
+        OpenTimings.Add(_openWatch.Elapsed.TotalMilliseconds);
         AnimateIn();
         _poll.Start();
         _ = RefreshHomeAssistantAsync();

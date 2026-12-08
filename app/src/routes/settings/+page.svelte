@@ -54,7 +54,7 @@
     if (!s) return;
     if (s.startsWith('tile:')) { section = 'tiles'; const id = s.slice(5); tick().then(() => editItem(id)); return; }
     if (s.startsWith('add:')) { section = 'tiles'; const g = s.slice(4); tick().then(() => newItem(g || undefined)); return; }
-    if (s === 'import') { section = 'streamdeck'; return; }
+    if (s === 'import') { section = 'streamdeck'; if (!sd && !sdBusy) sdScan(); return; }
     if (s === 'update' || s === 'about') { section = 'app'; return; }
     if (NAV.some((n) => n.id === s)) section = s as Section;
   }

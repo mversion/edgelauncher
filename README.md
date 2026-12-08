@@ -8,14 +8,19 @@ It launches apps, folders and web pages, sends hotkeys and text, controls media,
 Home Assistant devices, and can take over the buttons from an Elgato Stream Deck.
 
 Download the installer from [Releases](https://github.com/mversion/traylauncher/releases) or
-[mversion.com/apps/traylauncher](https://mversion.com/apps/traylauncher/). It installs for the
-current user (no admin prompt) and keeps itself up to date from the latest release.
+[mversion.com/apps/traylauncher](https://mversion.com/apps/traylauncher/). It's about 2 MB,
+installs for the current user (no admin prompt) and keeps itself up to date from the latest release.
+
+**2.0** is a rewrite in Rust and Tauri with a settings window for everything. It installs over
+1.0 and keeps your tiles, corners and settings. The 1.0 WPF code is in [`legacy/wpf`](legacy/wpf)
+(tag `v1.0.0`).
 
 ## Hot corners
 
 Rest the pointer in a corner of a monitor for a moment and the flyout opens right there: above
 the taskbar for a bottom corner, hanging down from a top one. Every monitor can have its own
-corners (`...` > Hot corners > the monitor > Top left, Top right, Bottom left, Bottom right).
+corners: Settings > Hot corners draws your monitors to scale, and clicking a corner turns it on
+or off (also under `...` > Hot corners).
 
 - A new install turns on the bottom-right corner of every monitor.
 - The trigger is the last 40 px along the top or bottom edge at that end, not a tiny square, so it
@@ -30,7 +35,8 @@ launcher reaches your other screens.
 ## Using it
 
 - Click the tray icon to open it with the search box ready: type to filter, Enter runs the first
-  match, Esc closes. `...` > "Open when hovering the tray icon" makes hovering open it too.
+  match, Esc closes. Settings > General > "Open when the pointer rests on the tray icon" makes
+  hovering open it too.
 - Drag tiles to reorder them, drag between groups, or onto Pinned to pin. Esc during a drag cancels.
 - With the pin on, drag files, shortcuts or links in from Explorer or a browser.
 - Right-click a tile for the app's own jump list (the same tasks and recent items Windows shows when
@@ -40,9 +46,16 @@ launcher reaches your other screens.
   Window position > Save. From then on the launcher puts that window back there each time it
   starts it, even for apps that share one process (two Chrome `--app` windows, for example).
 - **Style** (Fluent, Glass, Material, Mono) and **Theme** (System, Light, Dark, plus Midnight,
-  Graphite, Forest, Plum, Nord, Ink, Paper, Mint) are chosen separately under `...`.
+  Graphite, Forest, Plum, Nord, Ink, Paper, Mint) are chosen separately in Settings > Look.
 - Store apps are added with the target `shell:AppsFolder\<AppID>`; `Get-StartApps` in PowerShell
   lists the IDs.
+
+## Settings
+
+`...` > Settings (or the tray icon's menu) opens one window with General, Look, Hot corners,
+Tiles, Stream Deck import, Home Assistant, and Updates and about. Changes apply straight away.
+Settings > Tiles lists every group and tile; pick one to edit its name, what it does, its icon
+and its group.
 
 ## Item types
 
@@ -61,26 +74,34 @@ launcher reaches your other screens.
 Keyboard actions go to the window that had focus before the flyout opened. Windows doesn't let a
 normal program send keys to one running as administrator.
 
-### Home Assistant sign-in
+### Home Assistant
 
-Home Assistant tiles sign in with a credential file: the user name is your Home Assistant address
-and the password is a long-lived access token (your profile page in Home Assistant > Security).
+Settings > Home Assistant: enter your Home Assistant address and a long-lived access token (your
+profile page in Home Assistant > Security), press Test, then Save. The token is stored in
+`config.json` encrypted for your Windows account (DPAPI) and is only sent to that address.
+
+A PowerShell credential file still works, as in 1.0 (user name = the address, password = the token):
 
 ```powershell
 Get-Credential | Export-Clixml "$env:USERPROFILE\.traylauncher\home-assistant.xml"
 ```
 
-Enter for example `https://homeassistant.local:8123` as the user name and the token as the
-password. Windows encrypts it for your account only. To use a file somewhere else, set
-`HomeAssistantCredential` in `config.json`.
+To use a file somewhere else, set `HomeAssistantCredential` in `config.json`.
 
 ## Stream Deck import
 
-`...` > Import from Stream Deck reads your Stream Deck profiles. Open, Website, Text, Hotkey,
+Settings > Stream Deck import reads your Stream Deck profiles. Open, Website, Text, Hotkey,
 Hotkey Switch, Multimedia, BarRaider Advanced Launcher and Super Macro (and Toggle), Volume
 Controller up/down/mute and the lostdomain Zoom actions become tiles that run without Stream Deck,
 with their key images. Other plugin actions are listed but can't run outside Stream Deck.
 Importing again skips buttons already imported.
+
+## Updates
+
+Once a day TrayLauncher checks the latest GitHub release. When there's a newer one it's at the top
+of the `...` menu and in Settings > Updates and about; nothing installs until you click. The
+installer is signed, and the app checks the signature against the public key built into it
+before running it. Your tiles and settings stay.
 
 ## Files
 
@@ -91,11 +112,23 @@ there by one copy wouldn't be seen by another.
 
 ## Building
 
-Needs the .NET 10 SDK. `dotnet build -c Release` builds `bin\Release\net10.0-windows\TrayLauncher.exe`.
-`build.ps1` makes the self-contained installer in `installer\` (also needs Inno Setup 6:
-`winget install JRSoftware.InnoSetup`).
+The app is in `app/`: SvelteKit (Svelte 5) for the flyout and settings window, Rust and Tauri 2
+for everything Windows. Needs Node 20+ and Rust (stable, MSVC).
+
+```powershell
+cd app
+npm install
+npm run tauri dev                                   # run it
+pwsh -File scripts\build-windows.ps1                 # NSIS installer in dist-windows
+pwsh -File scripts\build-windows.ps1 -Public -Notes "What changed"
+pwsh -File scripts\publish-github.ps1                # GitHub release with the installer and latest-windows.json
+```
+
+Release builds are signed for the updater with a private key that isn't in this repository; a
+build signed with another key won't install over a released copy through the updater.
 
 Switches for testing: `--open` opens it pinned open, `--style X --theme Y` previews a look without
 saving it, `--corner N` opens it at the Nth hot corner, `--run "Tile name"` runs tiles at start,
-`--data <folder>` runs a separate copy on another set of tiles, `--quit` closes the running copy.
-`tools\` has the screenshot scripts used while building it.
+`--settings [section]` opens the settings window, `--data <folder>` runs a separate copy on
+another set of tiles, `--bench N` times corner-to-flyout, `--quit` closes the running copy.
+`tools\` has the measuring and screenshot scripts used while building it.

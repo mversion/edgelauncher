@@ -249,7 +249,12 @@ pub fn watch(app: AppHandle) {
                 (c.settings.hot_spots.clone().unwrap_or_default(), c.settings.hot_corner_delay_ms, c.settings.close_delay_ms)
             };
             if let Some(zone) = watcher.tick(&spots, &mons, dwell, x, y) {
-                open(&app, Anchor::Corner(zone), false);
+                // Opening moves the window with SetWindowPos, which waits for the main thread
+                // (it owns the window). Doing that here while holding `fly` deadlocked against a
+                // page command on the main thread waiting for `fly` (2.0.0 hang), so the main
+                // thread does it.
+                let a = app.clone();
+                let _ = app.run_on_main_thread(move || open(&a, Anchor::Corner(zone), false));
                 continue;
             }
 
@@ -273,7 +278,8 @@ pub fn watch(app: AppHandle) {
             if since.elapsed() >= Duration::from_millis(close_delay.max(0) as u64) {
                 f.outside_since = None;
                 drop(f);
-                close(&app, false);
+                let a = app.clone();
+                let _ = app.run_on_main_thread(move || close(&a, false));
             }
         }
     });

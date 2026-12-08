@@ -1,6 +1,6 @@
 [package]
 name = "traylauncher"
-version = "2.0.0"
+version = "2.0.1"
 description = "TrayLauncher: hot-corner and tray launcher for Windows"
 authors = ["mversion"]
 edition = "2021"

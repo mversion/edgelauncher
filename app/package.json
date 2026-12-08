@@ -1,6 +1,6 @@
 {
   "name": "traylauncher",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Hot-corner and tray launcher for Windows",
   "type": "module",
   "private": true,

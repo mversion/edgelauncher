@@ -614,7 +614,8 @@ fn loaded(app: AppHandle, state: State<Shared>) {
                     a.state::<Shared>().fly.lock().unwrap().keep_open = true;
                 });
                 std::thread::sleep(Duration::from_millis(1200));
-                flyout::close(&app2, true);
+                let a = app2.clone();
+                let _ = app2.run_on_main_thread(move || flyout::close(&a, true));
                 std::thread::sleep(Duration::from_millis(700));
             }
             let sh = app2.state::<Shared>();

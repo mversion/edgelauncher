@@ -1,5 +1,5 @@
 # Renders a visible top-level window of a process to PNG with PrintWindow (works across monitors/DPI).
-param([string]$Process = 'TrayLauncher', [string]$Title, [string]$Out)
+param([string]$Process = 'TrayLauncher', [string]$Title, [string]$Out, [int]$ProcessId = 0, [string]$PathLike = '')
 Add-Type -AssemblyName System.Drawing
 Add-Type -TypeDefinition @'
 using System; using System.Text; using System.Runtime.InteropServices;
@@ -17,7 +17,7 @@ public static class Grab {
 }
 '@
 [Grab]::SetThreadDpiAwarenessContext([IntPtr]-4) | Out-Null  # per-monitor v2
-$p = Get-Process $Process | Select-Object -First 1
+$p = if ($ProcessId) { Get-Process -Id $ProcessId } else { Get-Process $Process | Where-Object { -not $PathLike -or $_.Path -like $PathLike } | Select-Object -First 1 }
 $h = [Grab]::Find([uint32]$p.Id, $Title)
 if ($h -eq [IntPtr]::Zero) { throw "window '$Title' not found" }
 $r = New-Object Grab+RECT; [Grab]::GetWindowRect($h, [ref]$r) | Out-Null

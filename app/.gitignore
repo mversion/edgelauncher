@@ -1,0 +1,9 @@
+node_modules
+/build
+/.svelte-kit
+/dist-windows
+/src-tauri/target
+/src-tauri/gen
+vite.config.js.timestamp-*
+
+*.log

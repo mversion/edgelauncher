@@ -469,9 +469,12 @@ pub fn run() {
     }
     homeassistant::configure(cfg.settings.home_assistant_credential.clone(), cfg.settings.home_assistant_url.clone(), cfg.settings.home_assistant_token.clone());
     let _ = store.save(&cfg);
+    // The app version is tauri.conf.json's (build-windows.ps1 -Version overrides it), not Cargo's.
+    let context = tauri::generate_context!();
+    let version = context.package_info().version.to_string();
     store.log("startup.log", &format!(
         "TrayLauncher {} started from {}; {} items, {} hot corners, style {}, run key {}",
-        env!("CARGO_PKG_VERSION"),
+        version,
         std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_default(),
         cfg.groups.iter().map(|g| g.items.len()).sum::<usize>(),
         cfg.settings.hot_spots.as_ref().map_or(0, |s| s.len()),
@@ -482,7 +485,7 @@ pub fn run() {
     let mut run = vec![];
     for (i, a) in args.iter().enumerate() { if a == "--run" { if let Some(n) = args.get(i + 1) { run.push(n.clone()); } } }
     let boot = Boot {
-        version: env!("CARGO_PKG_VERSION").into(),
+        version: version.clone(),
         data_folder: store.folder.display().to_string(),
         is_override: store.is_override,
         installed: startup::is_installed(),
@@ -553,7 +556,7 @@ pub fn run() {
             tauri::async_runtime::spawn(async move { ha_refresh(h).await; });
             Ok(())
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while starting TrayLauncher")
         .run(|app, e| {
             // Closing the settings window must not end the app; only Exit and --quit do.

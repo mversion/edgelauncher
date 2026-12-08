@@ -1,19 +1,20 @@
-# TrayLauncher
+# Edge Launcher
 
 Push your mouse into a corner of any monitor and your shortcuts are there.
 
-TrayLauncher is a small launcher for Windows 10 and 11. A Fluent-style flyout of grouped
+Edge Launcher is a small launcher for Windows 10 and 11. A Fluent-style flyout of grouped
 shortcuts opens from a **hot corner** on any screen, or from its icon in the notification area.
 It launches apps, folders and web pages, sends hotkeys and text, controls media, switches
 Home Assistant devices, and can take over the buttons from an Elgato Stream Deck.
 
-Download the installer from [Releases](https://github.com/mversion/traylauncher/releases) or
-[mversion.com/apps/traylauncher](https://mversion.com/apps/traylauncher/). It's about 2 MB,
+Download the installer from [Releases](https://github.com/mversion/edgelauncher/releases) or
+[mversion.com/apps/edgelauncher](https://mversion.com/apps/edgelauncher/). It's about 2 MB,
 installs for the current user (no admin prompt) and keeps itself up to date from the latest release.
 
-**2.0** is a rewrite in Rust and Tauri with a settings window for everything. It installs over
-1.0 and keeps your tiles, corners and settings. The 1.0 WPF code is in [`legacy/wpf`](legacy/wpf)
-(tag `v1.0.0`).
+Up to 2.0.1 it was called **TrayLauncher**. 2.1 is the same app renamed: it installs over
+TrayLauncher (1.0 or 2.0), takes over its Installed apps entry and sign-in entry, and copies your tiles,
+corners and settings to the new folder. **2.0** was a rewrite in Rust and Tauri with a settings
+window for everything; the 1.0 WPF code is in [`legacy/wpf`](legacy/wpf) (tag `v1.0.0`).
 
 ## Hot corners
 
@@ -83,7 +84,7 @@ profile page in Home Assistant > Security), press Test, then Save. The token is 
 A PowerShell credential file still works, as in 1.0 (user name = the address, password = the token):
 
 ```powershell
-Get-Credential | Export-Clixml "$env:USERPROFILE\.traylauncher\home-assistant.xml"
+Get-Credential | Export-Clixml "$env:USERPROFILE\.edgelauncher\home-assistant.xml"
 ```
 
 To use a file somewhere else, set `HomeAssistantCredential` in `config.json`.
@@ -98,17 +99,18 @@ Importing again skips buttons already imported.
 
 ## Updates
 
-Once a day TrayLauncher checks the latest GitHub release. When there's a newer one it's at the top
+Once a day Edge Launcher checks the latest GitHub release. When there's a newer one it's at the top
 of the `...` menu and in Settings > Updates and about; nothing installs until you click. The
 installer is signed, and the app checks the signature against the public key built into it
 before running it. Your tiles and settings stay.
 
 ## Files
 
-Settings live in `%USERPROFILE%\.traylauncher`: `config.json` (safe to edit while the app is
+Settings live in `%USERPROFILE%\.edgelauncher`: `config.json` (safe to edit while the app is
 closed), imported `icons\`, `error.log` and `startup.log`. They're deliberately not in AppData:
 a program started from a Microsoft Store app gets a private copy of AppData, so settings saved
-there by one copy wouldn't be seen by another.
+there by one copy wouldn't be seen by another. TrayLauncher's `%USERPROFILE%\.traylauncher` is
+copied on the first start and left as it was, as a backup.
 
 ## Building
 
@@ -129,6 +131,6 @@ build signed with another key won't install over a released copy through the upd
 
 Switches for testing: `--open` opens it pinned open, `--style X --theme Y` previews a look without
 saving it, `--corner N` opens it at the Nth hot corner, `--run "Tile name"` runs tiles at start,
-`--settings [section]` opens the settings window, `--data <folder>` runs a separate copy on
+`--settings [section]` opens the settings window (`--accent #rrggbb` fixes its accent colour for screenshots), `--data <folder>` runs a separate copy on
 another set of tiles, `--bench N` times corner-to-flyout, `--quit` closes the running copy.
 `tools\` has the measuring and screenshot scripts used while building it.

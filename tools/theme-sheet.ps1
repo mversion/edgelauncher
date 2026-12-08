@@ -1,7 +1,7 @@
 # Opens the flyout once per theme (--theme X --open), screen-grabs it as composed (acrylic included)
 # and lays the shots out on one labelled contact sheet.
 # Each entry is "Theme" or "Style/Theme", e.g. 'Glass/Midnight'.
-param([string[]]$Themes, [string]$Out, [string]$Exe = "$PSScriptRoot\..\bin\Release\net10.0-windows\TrayLauncher.exe")
+param([string[]]$Themes, [string]$Out, [string]$Exe = "$PSScriptRoot\..\app\src-tauri\target\release\EdgeLauncher.exe")
 Add-Type -AssemblyName System.Drawing
 Add-Type -TypeDefinition @'
 using System; using System.Text; using System.Runtime.InteropServices;
@@ -14,13 +14,13 @@ public static class TS {
   [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr c);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L,T,R,B; }
-  public static RECT Find(uint pid) { SetThreadDpiAwarenessContext((IntPtr)(-4)); RECT res = new RECT(); EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); var sb=new StringBuilder(64); GetWindowText(h,sb,64); if(p==pid && IsWindowVisible(h) && sb.ToString()=="TrayLauncher"){ GetWindowRect(h,out res); return false; } return true; }, IntPtr.Zero); return res; }
+  public static RECT Find(uint pid) { SetThreadDpiAwarenessContext((IntPtr)(-4)); RECT res = new RECT(); EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); var sb=new StringBuilder(64); GetWindowText(h,sb,64); if(p==pid && IsWindowVisible(h) && sb.ToString()=="Edge Launcher"){ GetWindowRect(h,out res); return false; } return true; }, IntPtr.Zero); return res; }
 }
 '@
 [TS]::SetThreadDpiAwarenessContext([IntPtr]-4) | Out-Null
 $shots = @()
 foreach ($t in $Themes) {
-    Stop-Process -Name TrayLauncher -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 600
+    Stop-Process -Name EdgeLauncher -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 600
     $style, $theme = if ($t.Contains('/')) { $t.Split('/') } else { 'Fluent', $t }
     $p = Start-Process $Exe -ArgumentList "--style $style --theme $theme --open" -PassThru
     Start-Sleep -Milliseconds 1800
@@ -31,7 +31,7 @@ foreach ($t in $Themes) {
     [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($r.L - 12, $r.T - 12, 0, 0, $bmp.Size)
     $shots += [pscustomobject]@{ Name = $t; Bmp = $bmp }
 }
-Stop-Process -Name TrayLauncher -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 600
+Stop-Process -Name EdgeLauncher -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 600
 # Through Explorer, so the everyday instance isn't a child of this shell: started from a
 # Claude session it would be closed along with Claude's process tree (e.g. on an app update).
 explorer.exe (Resolve-Path $Exe).Path

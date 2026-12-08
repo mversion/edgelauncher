@@ -20,13 +20,13 @@ public static class CT {
   public static string Flyout(uint pid) {
     string res = "hidden";
     EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); var sb=new StringBuilder(64); GetWindowText(h,sb,64);
-      if(p==pid && sb.ToString()=="TrayLauncher" && IsWindowVisible(h)){ RECT r; GetWindowRect(h,out r); int cloaked; DwmGetWindowAttribute(h,14,out cloaked,4);
+      if(p==pid && sb.ToString()=="Edge Launcher" && IsWindowVisible(h)){ RECT r; GetWindowRect(h,out r); int cloaked; DwmGetWindowAttribute(h,14,out cloaked,4);
         res = string.Format("SHOWN ({0},{1})-({2},{3}){4}", r.L,r.T,r.R,r.B, cloaked!=0?" CLOAKED":""); return false; } return true; }, IntPtr.Zero);
     return res; }
 }
 '@
 [CT]::SetThreadDpiAwarenessContext([IntPtr]-4) | Out-Null
-$pid_ = [uint32](Get-Process TrayLauncher | Select-Object -First 1).Id
+$pid_ = [uint32](Get-Process EdgeLauncher | Select-Object -First 1).Id
 function Go($pt) { $x, $y = $pt.Split(',') | ForEach-Object { [int]$_ }; [CT]::SetCursorPos($x, $y) | Out-Null; $p = New-Object CT+PT; [CT]::GetCursorPos([ref]$p) | Out-Null; "cursor ($($p.X),$($p.Y))" }
 if ($Steps) {
     # Each step: "x,y" moves there, "click@x,y" moves and left-clicks; reports after $Wait ms.

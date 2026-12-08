@@ -1,4 +1,4 @@
-//! TrayLauncher: a launcher that opens from the tray icon or a hot corner of any monitor.
+//! Edge Launcher (TrayLauncher up to 2.0.1): a launcher that opens from the tray icon or a hot corner of any monitor.
 //!
 //! Switches: --data <folder> (a separate copy on other tiles), --quit, --open, --corner N,
 //! --run "Name" (repeatable), --bench N, --style <name>, --theme <name>.
@@ -101,7 +101,7 @@ fn after_change(app: &AppHandle, cfg: &Config) {
 
 pub(crate) fn error_box(app: &AppHandle, text: &str) {
     use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
-    app.dialog().message(text).title("TrayLauncher").kind(MessageDialogKind::Error).show(|_| {});
+    app.dialog().message(text).title("Edge Launcher").kind(MessageDialogKind::Error).show(|_| {});
 }
 
 /// Opens a URL, file or folder with its default handler.
@@ -118,7 +118,7 @@ pub(crate) fn actions_open_url(target: &str) {
 pub(crate) fn set_update(app: &AppHandle, found: Option<update::DesktopUpdate>) {
     *app.state::<Shared>().update.lock().unwrap() = found.clone();
     if let Some(tray) = app.tray_by_id("main") {
-        let tip = match &found { Some(u) => format!("TrayLauncher: version {} is ready", u.version), None => "TrayLauncher".into() };
+        let tip = match &found { Some(u) => format!("Edge Launcher: version {} is ready", u.version), None => "Edge Launcher".into() };
         let _ = tray.set_tooltip(Some(tip));
     }
     refresh_tray(app);
@@ -151,7 +151,7 @@ async fn ha_press(app: AppHandle, item: Item) {
     if on && item.arguments.as_deref().unwrap_or("").is_empty() {
         use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
         let (tx, rx) = tokio::sync::oneshot::channel();
-        app.dialog().message(format!("Turn off {}?", item.name)).title("TrayLauncher").kind(MessageDialogKind::Info)
+        app.dialog().message(format!("Turn off {}?", item.name)).title("Edge Launcher").kind(MessageDialogKind::Info)
             .buttons(MessageDialogButtons::OkCancel).show(move |ok| { let _ = tx.send(ok); });
         if !rx.await.unwrap_or(false) { return; }
     }
@@ -190,7 +190,7 @@ pub(crate) fn open_settings(app: &AppHandle, section: Option<String>) {
     // Built off the main thread's call stack: window creation from a menu handler can deadlock.
     std::thread::spawn(move || {
         let w = WebviewWindowBuilder::new(&app2, "settings", WebviewUrl::App(url.into()))
-            .title("TrayLauncher settings")
+            .title("Edge Launcher settings")
             .inner_size(1040.0, 740.0)
             .min_inner_size(720.0, 520.0)
             .transparent(true)
@@ -238,7 +238,7 @@ fn refresh_tray(app: &AppHandle) {
 fn build_tray(app: &AppHandle) -> tauri::Result<TrayIcon> {
     TrayIconBuilder::with_id("main")
         .icon(app.default_window_icon().cloned().ok_or(tauri::Error::InvalidIcon(std::io::Error::other("no icon")))?)
-        .tooltip("TrayLauncher")
+        .tooltip("Edge Launcher")
         .menu(&menus::main_menu(app)?)
         .show_menu_on_left_click(false)
         .on_tray_icon_event(|tray, e| {
@@ -282,7 +282,16 @@ fn save_config(app: AppHandle, state: State<Shared>, config: Config) {
 }
 
 #[tauri::command]
-fn look() -> win::SystemLook { win::system_look() }
+fn look() -> win::SystemLook {
+    let mut l = win::system_look();
+    // --accent #rrggbb: the settings window in a fixed accent (website screenshots), not this PC's.
+    let args: Vec<String> = std::env::args().collect();
+    if let Some(a) = arg_after(&args, "--accent").filter(|a| a.len() == 7 && a.starts_with('#')) {
+        l.accent_dark = a.clone();
+        l.accent_light = a;
+    }
+    l
+}
 
 /// The page's colours decide the glass: tint (AABBGGRR), dark frame, corner shape.
 #[tauri::command]
@@ -458,6 +467,7 @@ pub fn run() {
     let mons = corners::monitors();
     corners::migrate(&mut cfg.settings, &mons);
     if !store.is_override {
+        if startup::is_installed() { startup::migrate_old_name(); }
         if let Some(want) = cfg.settings.start_with_windows {
             // An installed copy also repoints the entry, which may still name an older build folder.
             if startup::enabled() != want || (want && startup::is_installed() && !startup::points_here()) { startup::set(want); }
@@ -473,7 +483,7 @@ pub fn run() {
     let context = tauri::generate_context!();
     let version = context.package_info().version.to_string();
     store.log("startup.log", &format!(
-        "TrayLauncher {} started from {}; {} items, {} hot corners, style {}, run key {}",
+        "Edge Launcher {} started from {}; {} items, {} hot corners, style {}, run key {}",
         version,
         std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_default(),
         cfg.groups.iter().map(|g| g.items.len()).sum::<usize>(),
@@ -557,7 +567,7 @@ pub fn run() {
             Ok(())
         })
         .build(context)
-        .expect("error while starting TrayLauncher")
+        .expect("error while starting Edge Launcher")
         .run(|app, e| {
             // Closing the settings window must not end the app; only Exit and --quit do.
             if let tauri::RunEvent::ExitRequested { code: None, api, .. } = e {

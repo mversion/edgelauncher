@@ -166,7 +166,7 @@
   async function removeDraft() {
     if (!cfg || !draft) return;
     if (draftNew) { draft = null; return; }
-    if (!(await ask(`Remove "${draft.Name}"?`, { title: 'TrayLauncher', kind: 'warning' }))) return;
+    if (!(await ask(`Remove "${draft.Name}"?`, { title: 'Edge Launcher', kind: 'warning' }))) return;
     const g = groupOf(draft.Id);
     if (g) g.Items = g.Items.filter((x) => x.Id !== draft!.Id);
     draft = null;
@@ -227,7 +227,7 @@
   async function deleteGroup(g: Group) {
     if (!cfg || g.Id === PINNED) return;
     const msg = g.Items.length ? `Delete the group "${g.Name}" and its ${g.Items.length} tile${g.Items.length === 1 ? '' : 's'}?` : `Delete the group "${g.Name}"?`;
-    if (!(await ask(msg, { title: 'TrayLauncher', kind: 'warning' }))) return;
+    if (!(await ask(msg, { title: 'Edge Launcher', kind: 'warning' }))) return;
     cfg.Groups = cfg.Groups.filter((x) => x.Id !== g.Id);
     if (draft && draftGroup === g.Id) draft = null;
     await saveNow();
@@ -365,7 +365,7 @@
 
 <div class="win" class:dark={sys.dark} style="--accent:{accent}">
   <nav>
-    <div class="brand"><img src="/icon.png" alt="" /> TrayLauncher</div>
+    <div class="brand"><img src="/icon.png" alt="" /> Edge Launcher</div>
     {#each NAV as n}
       <button class="nav" class:sel={section === n.id} onclick={() => (section = n.id)}><span class="g">{n.glyph}</span>{n.label}</button>
     {/each}
@@ -625,7 +625,7 @@
 
     {:else if section === 'ha'}
       <h1>Home Assistant</h1>
-      <p class="lead">Home Assistant tiles show whether a switch is on and turn it on or off. TrayLauncher needs your Home Assistant address and a long-lived access token (your profile page in Home Assistant, Security tab).</p>
+      <p class="lead">Home Assistant tiles show whether a switch is on and turn it on or off. Edge Launcher needs your Home Assistant address and a long-lived access token (your profile page in Home Assistant, Security tab).</p>
       <div class="card form">
         <label>Address<input bind:value={haUrl} placeholder="http://192.168.1.10:8123" /></label>
         <label>Long-lived token<input type="password" bind:value={haToken} placeholder={S.HomeAssistantToken ? 'Saved (type a new one to replace it)' : 'Paste the token'} autocomplete="off" /></label>
@@ -649,7 +649,7 @@
       <div class="card about">
         <img src="/icon.png" alt="" />
         <div>
-          <h2>TrayLauncher {boot?.version}</h2>
+          <h2>Edge Launcher {boot?.version}</h2>
           <small class="muted">{boot?.installed ? 'Installed' : 'Running from a build folder (not installed)'}{boot?.isOverride ? ' · separate data folder' : ''}</small>
         </div>
       </div>
@@ -674,8 +674,8 @@
       <div class="card">
         <div class="row"><div><b>Data folder</b><small class="mono">{dataFolder}</small></div>
           <button class="btn" onclick={() => api.openPath(dataFolder)}>Open</button></div>
-        <div class="row"><div><b>Source and releases</b><small>github.com/mversion/traylauncher</small></div>
-          <button class="btn" onclick={() => api.openPath('https://github.com/mversion/traylauncher')}>Open</button></div>
+        <div class="row"><div><b>Source and releases</b><small>github.com/mversion/edgelauncher</small></div>
+          <button class="btn" onclick={() => api.openPath('https://github.com/mversion/edgelauncher')}>Open</button></div>
       </div>
     {/if}
   </main>

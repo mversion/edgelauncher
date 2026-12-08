@@ -1,5 +1,6 @@
-//! One copy per data folder, with the same named mutex and events as the WPF version, so either
-//! version's `--quit` closes the other and launching again opens the running copy.
+//! One copy per data folder: a named mutex, plus events that make the running copy quit (the
+//! installer uses it) or open (launching again). Up to 2.0.1 the app was TrayLauncher, with the
+//! same objects under that name; the new copy tells a TrayLauncher still running to quit.
 use windows::core::HSTRING;
 use windows::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, HANDLE, WAIT_ABANDONED_0, WAIT_OBJECT_0};
 use windows::Win32::System::Threading::{CreateEventW, CreateMutexW, OpenEventW, SetEvent, WaitForMultipleObjects, WaitForSingleObject, EVENT_MODIFY_STATE, INFINITE};
@@ -27,10 +28,10 @@ pub fn suffix_for(folder: Option<&str>) -> String {
 
 pub fn start(suffix: &str, quit_requested: bool) -> Start {
     unsafe {
-        let mutex = CreateMutexW(None, true, &HSTRING::from(format!(r"Local\TrayLauncher.SingleInstance{suffix}"))).unwrap_or_default();
+        let mutex = CreateMutexW(None, true, &HSTRING::from(format!(r"Local\EdgeLauncher.SingleInstance{suffix}"))).unwrap_or_default();
         let existed = GetLastError() == ERROR_ALREADY_EXISTS;
-        let quit_name = HSTRING::from(format!(r"Local\TrayLauncher.Quit{suffix}"));
-        let open_name = HSTRING::from(format!(r"Local\TrayLauncher.Open{suffix}"));
+        let quit_name = HSTRING::from(format!(r"Local\EdgeLauncher.Quit{suffix}"));
+        let open_name = HSTRING::from(format!(r"Local\EdgeLauncher.Open{suffix}"));
         let signal = |name: &HSTRING| {
             if let Ok(e) = OpenEventW(EVENT_MODIFY_STATE, false, name) { let _ = SetEvent(e); let _ = CloseHandle(e); }
         };
@@ -51,6 +52,8 @@ pub fn start(suffix: &str, quit_requested: bool) -> Start {
         }
         if quit_requested { return Start::Signalled; }
         let _ = first;
+        // A TrayLauncher (the old name) on the same data would show a second flyout.
+        signal(&HSTRING::from(format!(r"Local\TrayLauncher.Quit{suffix}")));
         let quit = CreateEventW(None, false, false, &quit_name).unwrap_or_default();
         let open = CreateEventW(None, false, false, &open_name).unwrap_or_default();
         Start::First(Instance { _mutex: mutex.0 as isize, quit: quit.0 as isize, open: open.0 as isize })

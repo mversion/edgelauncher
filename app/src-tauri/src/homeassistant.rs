@@ -4,7 +4,7 @@
 //! current Windows user, base64), or a PowerShell Export-Clixml credential file
 //! (Settings.HomeAssistantCredential, default home-assistant.xml in the data folder) whose user
 //! name is the Home Assistant address and whose password is a long-lived token. Make one with:
-//! Get-Credential | Export-Clixml "$env:USERPROFILE\.traylauncher\home-assistant.xml"
+//! Get-Credential | Export-Clixml "$env:USERPROFILE\.edgelauncher\home-assistant.xml"
 //! When both are set, the Settings address and token win.
 #![allow(dead_code)]
 
@@ -224,7 +224,7 @@ pub fn protect(token: &str) -> Result<String, String> {
     let data = token.trim().as_bytes();
     let input = CRYPT_INTEGER_BLOB { cbData: data.len() as u32, pbData: data.as_ptr() as *mut u8 };
     let mut output = CRYPT_INTEGER_BLOB::default();
-    unsafe { CryptProtectData(&input, windows::core::w!("TrayLauncher Home Assistant token"), None, None, None, CRYPTPROTECT_UI_FORBIDDEN, &mut output) }
+    unsafe { CryptProtectData(&input, windows::core::w!("Edge Launcher Home Assistant token"), None, None, None, CRYPTPROTECT_UI_FORBIDDEN, &mut output) }
         .map_err(|e| format!("Couldn't encrypt the token: {}", e.message()))?;
     Ok(base64::engine::general_purpose::STANDARD.encode(take_blob(&output)))
 }

@@ -1,5 +1,5 @@
 # Times a launch: process start to the flyout window being visible (--open), N times, on a demo data folder.
-param([string]$Exe = "$PSScriptRoot\..\publish\TrayLauncher.exe", [string]$Data = "$PSScriptRoot\..\website\demo-data", [int]$Runs = 3)
+param([string]$Exe = "$PSScriptRoot\..\app\src-tauri\target\release\EdgeLauncher.exe", [string]$Data = "$PSScriptRoot\..\website\demo-data", [int]$Runs = 3)
 Add-Type -TypeDefinition @'
 using System; using System.Text; using System.Runtime.InteropServices;
 public static class ST {
@@ -10,7 +10,7 @@ public static class ST {
   [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int s);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
   public static bool Shown(uint pid) { bool found = false; EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); var sb=new StringBuilder(64); GetWindowText(h,sb,64);
-    if(p==pid && IsWindowVisible(h) && sb.ToString()=="TrayLauncher"){ int c; DwmGetWindowAttribute(h,14,out c,4); if(c==0){ found=true; return false; } } return true; }, IntPtr.Zero); return found; }
+    if(p==pid && IsWindowVisible(h) && sb.ToString()=="Edge Launcher"){ int c; DwmGetWindowAttribute(h,14,out c,4); if(c==0){ found=true; return false; } } return true; }, IntPtr.Zero); return found; }
 }
 '@
 $Exe = (Resolve-Path $Exe).Path; $Data = (Resolve-Path $Data).Path

@@ -399,7 +399,7 @@ mod tests {
     #[test]
     #[ignore]
     fn scan_real() {
-        let icons = std::env::temp_dir().join("traylauncher-sd-test");
+        let icons = std::env::temp_dir().join("edgelauncher-sd-test");
         let store = crate::config::Store { folder: crate::config::default_folder(), is_override: true };
         let (cfg, _) = store.load();
         let existing: HashSet<String> = cfg.groups.iter().flat_map(|g| g.items.iter()).filter_map(|i| i.source_id.clone()).collect();

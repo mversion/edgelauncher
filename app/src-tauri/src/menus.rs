@@ -169,7 +169,7 @@ pub fn main_menu(app: &AppHandle) -> R<Menu<Wry>> {
     let startup = s.start_with_windows.unwrap_or_else(crate::startup::enabled);
     m.append(&check(app, k("startup"), "Start with Windows", startup)?)?;
     m.append(&item(app, k("folder"), "Open settings folder")?)?;
-    m.append(&item(app, k("about"), &format!("About TrayLauncher {}…", app.package_info().version))?)?;
+    m.append(&item(app, k("about"), &format!("About Edge Launcher {}…", app.package_info().version))?)?;
     m.append(&item(app, k("exit"), "Exit")?)?;
     Ok(m)
 }
@@ -181,7 +181,7 @@ fn confirm(app: &AppHandle, text: String, then: impl FnOnce(&AppHandle) + Send +
     let app = app.clone();
     std::thread::spawn(move || {
         flyout::hold(&app, true);
-        let ok = app.dialog().message(text).title("TrayLauncher").kind(MessageDialogKind::Warning)
+        let ok = app.dialog().message(text).title("Edge Launcher").kind(MessageDialogKind::Warning)
             .buttons(MessageDialogButtons::OkCancel).blocking_show();
         flyout::hold(&app, false);
         if ok { then(&app); }
@@ -285,7 +285,7 @@ pub fn handle(app: &AppHandle, id: &str) {
             let _ = std::fs::create_dir_all(&f);
             crate::actions_open_url(&f.display().to_string());
         }
-        ("main", "about") => { flyout::close(app, true); crate::actions_open_url("https://mversion.com/apps/traylauncher/"); }
+        ("main", "about") => { flyout::close(app, true); crate::actions_open_url("https://mversion.com/apps/edgelauncher/"); }
         ("main", "exit") => app.exit(0),
         _ => {}
     }

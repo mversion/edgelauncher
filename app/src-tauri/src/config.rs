@@ -1,9 +1,10 @@
 //! The tiles and settings, in the same `config.json` the WPF version (1.0) wrote, so an upgrade
 //! keeps everything. Keys are PascalCase; fields this version doesn't know are kept (`extra`).
 //!
-//! The data folder is %USERPROFILE%\.traylauncher, not AppData: a program started from a Store
+//! The data folder is %USERPROFILE%\.edgelauncher, not AppData: a program started from a Store
 //! app (Claude is one) gets a private copy of AppData, so settings saved there by one copy were
-//! invisible to a copy started normally. The user profile root isn't redirected.
+//! invisible to a copy started normally. The user profile root isn't redirected. Up to 2.0.1 the
+//! app was called TrayLauncher and used %USERPROFILE%\.traylauncher; the first start copies it.
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
@@ -182,12 +183,16 @@ pub struct Placement {
 // ------------------------------------------------------------------------------- the data folder
 
 pub fn default_folder() -> PathBuf {
-    PathBuf::from(std::env::var("USERPROFILE").unwrap_or_else(|_| ".".into())).join(".traylauncher")
+    PathBuf::from(std::env::var("USERPROFILE").unwrap_or_else(|_| ".".into())).join(".edgelauncher")
 }
 
-/// Where versions up to 2026-10-30 kept their files.
-fn legacy_folder() -> PathBuf {
-    PathBuf::from(std::env::var("APPDATA").unwrap_or_default()).join("TrayLauncher")
+/// Earlier data folders, newest first: TrayLauncher 1.0.x and 2.0.x (%USERPROFILE%\.traylauncher),
+/// and TrayLauncher up to 2026-10-30 (AppData). Kept as they were, as a backup.
+fn legacy_folders() -> Vec<PathBuf> {
+    vec![
+        PathBuf::from(std::env::var("USERPROFILE").unwrap_or_else(|_| ".".into())).join(".traylauncher"),
+        PathBuf::from(std::env::var("APPDATA").unwrap_or_default()).join("TrayLauncher"),
+    ]
 }
 
 pub struct Store {
@@ -200,16 +205,21 @@ impl Store {
     pub fn file(&self) -> PathBuf { self.folder.join("config.json") }
     pub fn icons(&self) -> PathBuf { self.folder.join("icons") }
 
-    /// First run on the new folder: bring config and icons over from the AppData folder.
+    /// First run on the new folder: bring everything over from the newest earlier folder.
     fn migrate_legacy(&self) {
-        let legacy = legacy_folder();
-        if self.is_override || self.file().exists() || !legacy.join("config.json").exists() { return; }
-        let _ = std::fs::create_dir_all(&self.folder);
-        copy_files(&legacy, &self.folder, false);
-        if legacy.join("icons").is_dir() {
-            let _ = std::fs::create_dir_all(self.icons());
-            copy_files(&legacy.join("icons"), &self.icons(), true);
-        }
+        if self.is_override || self.file().exists() { return; }
+        let Some(legacy) = legacy_folders().into_iter().find(|f| f.join("config.json").exists()) else { return };
+        copy_tree(&legacy, &self.folder);
+    }
+
+    /// A path saved under an earlier data folder (imported icons, the Home Assistant credential
+    /// file), pointed at its copy here.
+    fn rebase(&self, path: &str) -> Option<String> {
+        let lower = path.to_lowercase();
+        legacy_folders().iter().find_map(|f| {
+            let prefix = format!("{}\\", f.display()).to_lowercase();
+            lower.starts_with(&prefix).then(|| self.folder.join(&path[prefix.len()..]).display().to_string())
+        })
     }
 
     pub fn load(&self) -> (Config, Option<String>) {
@@ -233,13 +243,14 @@ impl Store {
         if !cfg.groups.iter().any(|g| g.id == PINNED) {
             cfg.groups.insert(0, Group { id: PINNED.into(), name: "Pinned".into(), collapsed: false, items: vec![], extra: Map::new() });
         }
-        // Imported icons were saved under the old folder; point them at the copies here.
-        let legacy = format!("{}\\", legacy_folder().display()).to_lowercase();
-        for it in cfg.groups.iter_mut().flat_map(|g| g.items.iter_mut()) {
-            if let Some(icon) = &it.icon {
-                if icon.to_lowercase().starts_with(&legacy) {
-                    it.icon = Some(self.folder.join(&icon[legacy.len()..]).display().to_string());
-                }
+        // Imported icons and the credential file may be saved under an earlier folder; point
+        // them at the copies here.
+        if !self.is_override {
+            for it in cfg.groups.iter_mut().flat_map(|g| g.items.iter_mut()) {
+                if let Some(p) = it.icon.as_deref().and_then(|i| self.rebase(i)) { it.icon = Some(p); }
+            }
+            if let Some(p) = cfg.settings.home_assistant_credential.as_deref().and_then(|c| self.rebase(c)) {
+                cfg.settings.home_assistant_credential = Some(p);
             }
         }
         (cfg, problem)
@@ -263,13 +274,13 @@ impl Store {
     }
 }
 
-fn copy_files(from: &Path, to: &Path, overwrite: bool) {
+/// Copies a folder and its subfolders, keeping files that are already there.
+fn copy_tree(from: &Path, to: &Path) {
+    let _ = std::fs::create_dir_all(to);
     if let Ok(entries) = std::fs::read_dir(from) {
         for e in entries.flatten() {
-            let p = e.path();
-            if !p.is_file() { continue; }
-            let dest = to.join(e.file_name());
-            if overwrite || !dest.exists() { let _ = std::fs::copy(&p, dest); }
+            let (p, dest) = (e.path(), to.join(e.file_name()));
+            if p.is_dir() { copy_tree(&p, &dest); } else if !dest.exists() { let _ = std::fs::copy(&p, dest); }
         }
     }
 }

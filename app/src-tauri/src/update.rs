@@ -8,7 +8,7 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_updater::UpdaterExt;
 
-pub const RELEASES: &str = "https://github.com/mversion/traylauncher/releases";
+pub const RELEASES: &str = "https://github.com/mversion/edgelauncher/releases";
 
 #[derive(Debug, Clone, Serialize)]
 pub struct DesktopUpdate {
@@ -19,8 +19,8 @@ pub struct DesktopUpdate {
 
 async fn check(app: &AppHandle) -> Result<Option<tauri_plugin_updater::Update>, String> {
     let mut builder = app.updater_builder().timeout(Duration::from_secs(30));
-    // For testing an update before it is public: TRAYLAUNCHER_UPDATE_URL=https://…/latest-windows.json
-    if let Some(url) = std::env::var("TRAYLAUNCHER_UPDATE_URL").ok().and_then(|u| u.parse().ok()) {
+    // For testing an update before it is public: EDGELAUNCHER_UPDATE_URL=https://…/latest-windows.json
+    if let Some(url) = std::env::var("EDGELAUNCHER_UPDATE_URL").ok().and_then(|u| u.parse().ok()) {
         builder = builder.endpoints(vec![url]).map_err(|e| e.to_string())?;
     }
     builder

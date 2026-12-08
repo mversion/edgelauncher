@@ -1,12 +1,12 @@
 [package]
-name = "traylauncher"
-version = "2.0.1"
-description = "TrayLauncher: hot-corner and tray launcher for Windows"
+name = "edgelauncher"
+version = "2.1.0"
+description = "Edge Launcher: hot-corner launcher for Windows"
 authors = ["mversion"]
 edition = "2021"
 
 [lib]
-name = "traylauncher_lib"
+name = "edgelauncher_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

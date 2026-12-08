@@ -1,5 +1,5 @@
 # Renders a visible top-level window of a process to PNG with PrintWindow (works across monitors/DPI).
-param([string]$Process = 'TrayLauncher', [string]$Title, [string]$Out, [int]$ProcessId = 0, [string]$PathLike = '')
+param([string]$Process = 'EdgeLauncher', [string]$Title, [string]$Out, [int]$ProcessId = 0, [string]$PathLike = '')
 Add-Type -AssemblyName System.Drawing
 Add-Type -TypeDefinition @'
 using System; using System.Text; using System.Runtime.InteropServices;
